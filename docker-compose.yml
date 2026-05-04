@@ -1,0 +1,101 @@
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.4
+    restart: unless-stopped
+    container_name: zookeeper
+    hostname: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_INIT_LIMIT: 5
+      ZOOKEEPER_SYNC_LIMIT: 2
+    volumes:
+      - data-zookeeper-log-1:/var/lib/zookeeper/log
+      - data-zookeeper-data-1:/var/lib/zookeeper/data
+    networks:
+      - confluent
+
+  kafka-1:
+    image: confluentinc/cp-kafka:7.4.4
+    restart: unless-stopped
+    container_name: kafka-1
+    hostname: kafka-1
+    depends_on:
+      - zookeeper
+    ports:
+      - "9093:9093"
+    env_file:
+      - ./config/brokers/common.env
+      - ./config/brokers/kafka-1.env
+    volumes:
+      - ./certs/brokers/kafka-1:/etc/kafka/secrets:ro
+      - data-kafka-1:/var/lib/kafka/data
+    networks:
+      - confluent
+
+  kafka-2:
+    image: confluentinc/cp-kafka:7.4.4
+    restart: unless-stopped
+    container_name: kafka-2
+    hostname: kafka-2
+    depends_on:
+      - zookeeper
+      - kafka-1
+    ports:
+      - "9094:9094"
+    env_file:
+      - ./config/brokers/common.env
+      - ./config/brokers/kafka-2.env
+    volumes:
+      - ./certs/brokers/kafka-2:/etc/kafka/secrets:ro
+      - data-kafka-2:/var/lib/kafka/data
+    networks:
+      - confluent
+
+  kafka-3:
+    image: confluentinc/cp-kafka:7.4.4
+    restart: unless-stopped
+    container_name: kafka-3
+    hostname: kafka-3
+    depends_on:
+      - zookeeper
+      - kafka-1
+      - kafka-2
+    ports:
+      - "9095:9095"
+    env_file:
+      - ./config/brokers/common.env
+      - ./config/brokers/kafka-3.env
+    volumes:
+      - ./certs/brokers/kafka-3:/etc/kafka/secrets:ro
+      - data-kafka-3:/var/lib/kafka/data
+    networks:
+      - confluent
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.4.4
+    container_name: kafka-init
+    depends_on:
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    entrypoint: ["/bin/bash", "/workspace/scripts/init-kafka.sh"]
+    volumes:
+      - ./certs:/etc/kafka/secrets:ro
+      - ./config:/etc/kafka/client-config:ro
+      - ./scripts:/workspace/scripts:ro
+    networks:
+      - confluent
+    restart: "no"
+
+volumes:
+  data-zookeeper-log-1:
+  data-zookeeper-data-1:
+  data-kafka-1:
+  data-kafka-2:
+  data-kafka-3:
+
+networks:
+  confluent:
