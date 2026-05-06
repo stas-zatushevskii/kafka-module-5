@@ -1,2 +1,7 @@
 .idea
 .DS_Store
+ca.pem
+ca.key
+ca.crt
+ca.crt
+ca.cnf
