@@ -35,14 +35,15 @@ func main() {
 	keyLocation := envOrDefault("KAFKA_KEY_LOCATION", resolvePath("certs/clients/consumer-app/consumer-app.key", "../certs/clients/consumer-app/consumer-app.key"))
 
 	config := &kafka.ConfigMap{
-		"bootstrap.servers":               bootstrapServers,
-		"security.protocol":               "SSL",
-		"ssl.ca.location":                 caLocation,
-		"ssl.certificate.location":        certLocation,
-		"ssl.key.location":                keyLocation,
+		"enable.auto.commit":                  false,
+		"bootstrap.servers":                   bootstrapServers,
+		"security.protocol":                   "SSL",
+		"ssl.ca.location":                     caLocation,
+		"ssl.certificate.location":            certLocation,
+		"ssl.key.location":                    keyLocation,
 		"enable.ssl.certificate.verification": true,
-		"group.id":                        groupID,
-		"auto.offset.reset":               "earliest",
+		"group.id":                            groupID,
+		"auto.offset.reset":                   "earliest",
 	}
 
 	consumer, err := kafka.NewConsumer(config)
@@ -63,6 +64,10 @@ func main() {
 		event := consumer.Poll(5000)
 		if event == nil {
 			fmt.Println("poll timeout without new events")
+			continue
+		}
+		if _, e := consumer.Commit(); e != nil {
+			fmt.Printf("failed to commit event: %s\n", e)
 			continue
 		}
 
